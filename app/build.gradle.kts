@@ -56,14 +56,7 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
-    implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material.icons.extended)
-}
-
-
-
-dependencies {
-    // ... dépendances existantes ...
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.hilt.navigation.compose)   // fournit hiltViewModel()
@@ -74,3 +67,4 @@ dependencies {
 
     implementation(libs.androidx.lifecycle.runtime.compose) // collectAsStateWithLifecycle()
 }
+

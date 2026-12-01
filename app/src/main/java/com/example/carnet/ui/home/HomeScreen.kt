@@ -1,40 +1,51 @@
 package com.example.carnet.ui.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.carnet.data.TransactionType
+import androidx.compose.material3.TextButton
 
 @Composable
-fun HomeRoute(
-    viewModel: HomeViewModel = hiltViewModel()
-) {
+fun HomeRoute(viewModel: HomeViewModel = hiltViewModel(),isDark: Boolean,
+              onToggleTheme: () -> Unit,) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
 
     HomeScreen(
         state = state,
         form = form,
+        isDark = isDark,
+        onToggleTheme = onToggleTheme,
         onAddClick = viewModel::onAddClick,
         onDismiss = viewModel::onDismiss,
         onTypeChange = viewModel::onTypeChange,
@@ -54,74 +65,94 @@ fun HomeScreen(
     onTypeChange: (TransactionType) -> Unit,
     onAmountChange: (String) -> Unit,
     onLabelChange: (String) -> Unit,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    isDark: Boolean,
+    onToggleTheme: () -> Unit,
 ) {
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(title = { Text("Carnet de dépenses") })
+            CenterAlignedTopAppBar(
+
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Petit logo « Ar », clin d'œil à l'icône de marque du modèle.
+                        Box(
+                            Modifier
+                                .size(28.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(MaterialTheme.colorScheme.primary),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "Ar",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Text("Carnet de dépenses", fontWeight = FontWeight.Bold)
+                    }
+                },
+                actions = {
+                    TextButton(onClick = onToggleTheme) {
+                        Text(if (isDark) "Clair" else "Sombre")
+                    }
+                },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
+            )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAddClick) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Ajouter une transaction"
-                )
+            FloatingActionButton(
+                onClick = onAddClick,
+                shape = RoundedCornerShape(20.dp),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Ajouter une transaction")
             }
         }
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        // Tout l'écran défile dans une seule liste : les cartes remontent avec les transactions.
+        LazyColumn(
+            modifier = Modifier.padding(padding),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            SummaryCard(
-                title = "Solde",
-                amount = state.balance,
-                tone = if (state.balance < 0) Tone.Expense else Tone.Neutral,
-                modifier = Modifier.fillMaxWidth(),
-                emphasized = true
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SummaryCard(
-                    title = "Entrées",
-                    amount = state.totalIncome,
-                    tone = Tone.Income,
-                    modifier = Modifier.weight(1f)
-                )
-                SummaryCard(
-                    title = "Dépenses",
-                    amount = state.totalExpense,
-                    tone = Tone.Expense,
-                    modifier = Modifier.weight(1f)
+            item(key = "balance") {
+                BalanceCard(balance = state.balance)
+            }
+            item(key = "stats") {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatCard("Entrées", state.totalIncome, isIncome = true, modifier = Modifier.weight(1f))
+                    StatCard("Dépenses", state.totalExpense, isIncome = false, modifier = Modifier.weight(1f))
+                }
+            }
+            item(key = "title") {
+                Text(
+                    "Dernières transactions",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(top = 14.dp, bottom = 2.dp)
                 )
             }
-            Text(
-                text = "Dernières transactions",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 8.dp)
-            )
             if (state.transactions.isEmpty()) {
-                EmptyState()
+                item(key = "empty") { EmptyState() }
             } else {
-                LazyColumn {
-                    items(state.transactions, key = { it.id }) { transaction ->
-                        TransactionRow(transaction)
-                        HorizontalDivider()
-                    }
+                items(state.transactions, key = { it.id }) { transaction ->
+                    // Une nouvelle ligne apparaît en fondu, les autres glissent pour lui faire place.
+                    // (animateItem() : Compose Foundation 1.7+ ; sinon animateItemPlacement())
+                    TransactionRow(transaction, Modifier.animateItem())
                 }
             }
         }
     }
 
     if (form.visible) {
-        NewTransactionDialog(
-            form = form,
-            onDismiss = onDismiss,
-            onTypeChange = onTypeChange,
-            onAmountChange = onAmountChange,
-            onLabelChange = onLabelChange,
-            onSave = onSave
-        )
+        NewTransactionSheet(form, onDismiss, onTypeChange, onAmountChange, onLabelChange, onSave)
     }
 }
